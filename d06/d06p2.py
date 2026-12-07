@@ -87,7 +87,7 @@ before_y, before_x = pos(grid, 1)
 diff_y, diff_x = 47 - before_y, 30 - before_x
 
 y, x = pos(grid, 2026)
-print(y + diff_y, x + diff_x)
+print(f"{x + diff_x},{y + diff_y}")
 
 
     

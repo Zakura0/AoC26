@@ -1,3 +1,7 @@
+from collections import defaultdict
+import numpy as np
+
+
 s = '''A is at 10606,13707
 B is +17,-161 from A
 C is -91,+60 from D
@@ -8,46 +12,71 @@ F is at 9960,13817
 D is between E and B'''
 
 with open ("input.txt") as file:
-    lines = [l for l in file.read().strip().splitlines()]
+     lines = [l for l in file.read().strip().splitlines()]
+    
+# lines = [l for l in s.strip().splitlines()]
 
-#lines = [l for l in s.strip().splitlines()]
+def parse(line, axis):
+    parts = line.split(' ')
+    coef = defaultdict(int)
+    loc = parts[0]
+    if "is at" in line:
+        # A = x
+        coef[loc] += 1
+        result_value = int(parts[3].split(',')[axis])
+    elif "from" in line:
+        # B = A + d  ->  B - A = d
+        ref = parts[4]
+        coef[loc] += 1
+        coef[ref] -= 1
+        result_value = int(parts[2].split(',')[axis])
+    else:
+        # D = (E + B) / 2
+        # 2*D = E + B
+        # 2·D − E − B = 0
+        coef[loc] += 2
+        coef[parts[3]] -= 1
+        coef[parts[5]] -= 1
+        result_value = 0
+    removed_zeroes = dict()
+    for node, factor in coef.items():
+        if factor != 0:
+            removed_zeroes[node] = factor
+    return removed_zeroes, result_value
 
-location_amount = len(lines)
+def solve(equations):
+    nodes = set()
+    for coef, result_value in equations:
+        for node in coef:
+            nodes.add(node)
+    nodes = sorted(nodes)
+    node_index = dict()
+    for i, node in enumerate(nodes):
+        node_index[node] = i
 
-coords = dict()
+    matrix = np.zeros((len(equations), len(nodes)))
+    result_values = np.zeros(len(equations))
+    for row, (coef, result_value) in enumerate(equations):
+        for node, factor in coef.items():
+            matrix[row, node_index[node]] = factor
+        result_values[row] = result_value
 
-while True:
-    if "SHOVEL" in coords:
-        break
-    for line in lines:
-        if "is at" in line:
-            loc = line.split(' ')[0]
-            nums = line.split(' ')[-1]
-            x, y = map(int, nums.split(","))
-            coords[loc] = (x, y)
-            lines.remove(line)
-        elif "from" in line:
-            loc, reference = line.split(' ')[0], line.split(' ')[-1]
-            if reference in coords:
-                nums = line.split(' ')[2]
-                diff_x, diff_y = map(int, nums.split(","))
-                ref_x, ref_y = coords[reference]
-                x, y = ref_x + diff_x, ref_y + diff_y
-                coords[loc] = (x, y)
-                lines.remove(line)
-        else:
-            loc = line.split(' ')[0]
-            ref1 = line.split(' ')[-1]
-            ref2 = line.split(' ')[-3]
-            if ref1 in coords and ref2 in coords:
-                ref1_x, ref1_y = coords[ref1]
-                ref2_x, ref2_y = coords[ref2]
-                dist_x = abs(ref1_x - ref2_x) / 2
-                dist_y = abs(ref1_y - ref2_y) / 2
-                x = min(ref1_x, ref2_x) + dist_x
-                y = min(ref1_y, ref2_y) + dist_y
-                coords[loc] = (int(x), int(y))
-                lines.remove(line)
+    results = np.linalg.lstsq(matrix, result_values)[0]
 
-res_x, res_y = coords["SHOVEL"]
-print(f"{res_x},{res_y}")
+    solution = dict()
+    for node in nodes:
+        solution[node] = round(results[node_index[node]])
+    return solution
+
+
+equations_x = []
+equations_y = []
+
+for line in lines:
+    equations_x.append(parse(line, 0))
+    equations_y.append(parse(line, 1))
+
+solution_x = solve(equations_x)
+solution_y = solve(equations_y)
+
+print(f"{solution_x['X']},{solution_y['X']}")

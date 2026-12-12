@@ -33,9 +33,7 @@ component_prices = {
 
 def get_price(r, c, component):
     comp_price = component_prices[component]
-    factor = 1
-    factor += r
-    factor += c * 1000
+    factor = 1 + r + c * 1000
     return comp_price * factor
 
 def get_possible_components(neighbours):
@@ -101,8 +99,13 @@ for r, row in enumerate(grid):
             continue
         final_price += get_price(r, c, grid[r][c])
 
-for row in grid:
-    print(''.join(row))
-    
+# Use to generate grid for p2
+# with open("gridp2.txt", "w") as f:
+#     for row in grid:
+#         f.write(''.join(row) + '\n')
+
+# for row in grid:
+#     print(''.join(row))
+
 print(final_price)
     
